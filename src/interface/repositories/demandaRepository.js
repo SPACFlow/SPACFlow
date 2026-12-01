@@ -8,17 +8,19 @@ const diasDepois = (n) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
+const diasAtras = (n) => new Date(Date.now() - n * 86400000).toISOString();
+
 const exemplo = (dados) => ({
   descricao: '', prioridade: null, responsavel: null, numeroSei: null, historicoStatus: [],
   pendencias: [], resultado: null, concluidaEm: null, criadaEm: new Date().toISOString(), ...dados,
 });
 
 const exemplos = () => [
-  exemplo({ id: 1, titulo: 'Notificação de acidente de trabalho — servidor SES', descricao: 'Demanda recebida da Secretaria de Estado da Saúde.', solicitante: 'Secretaria de Estado da Saúde', origem: 'Secretaria de Saúde', categoria: 'Acidente de trabalho', prazo: diasDepois(-17), status: 'Pendente', prioridade: 'Alta' }),
-  exemplo({ id: 2, titulo: 'Solicitação de inspeção sanitária em almoxarifado central', descricao: 'Inspeção das condições de ergonomia e ventilação do local.', solicitante: 'MPT', origem: 'Ministério Público', categoria: 'Inspeção de ambiente de trabalho', prazo: diasDepois(3), status: 'Em andamento', prioridade: 'Alta', responsavel: 'Carlos Menezes', numeroSei: '8918.461/2026-70' }),
-  exemplo({ id: 3, titulo: 'Investigação de acidente de trabalho grave em hospital regional', descricao: 'Processo solicitando investigação do acidente.', solicitante: 'Hospital Regional', origem: 'Prefeitura', categoria: 'Acidente de trabalho', prazo: diasDepois(-6), status: 'Em andamento', prioridade: 'Urgente', responsavel: 'Ana Beatriz Rocha' }),
-  exemplo({ id: 4, titulo: 'Análise de ruído ocupacional em setor de manutenção', descricao: 'Medição de níveis de pressão sonora e recomendações de EPI.', solicitante: 'Setor de Manutenção', origem: 'Ouvidoria', categoria: 'Parecer técnico', prazo: diasDepois(-5), status: 'Concluída', prioridade: 'Média', responsavel: 'Carlos Menezes', resultado: 'Laudo de ruído enviado com recomendação de protetor auricular.', concluidaEm: new Date().toISOString() }),
-  exemplo({ id: 5, titulo: 'Pedido de informação sobre afastamentos por LER/DORT', descricao: 'Levantamento de afastamentos do último semestre.', solicitante: 'Sindicato dos Servidores', origem: 'Outro órgão', categoria: 'Doença relacionada ao trabalho', prazo: diasDepois(12), status: 'Pendente', prioridade: 'Baixa' }),
+  exemplo({ id: 1, titulo: 'Notificação de acidente de trabalho — servidor SES', descricao: 'Demanda recebida da Secretaria de Estado da Saúde.', solicitante: 'Secretaria de Estado da Saúde', origem: 'Secretaria de Saúde', categoria: 'Acidente de trabalho', prazo: diasDepois(-17), status: 'Pendente', prioridade: 'Alta', criadaEm: diasAtras(48) }),
+  exemplo({ id: 2, titulo: 'Solicitação de inspeção sanitária em almoxarifado central', descricao: 'Inspeção das condições de ergonomia e ventilação do local.', solicitante: 'MPT', origem: 'Ministério Público', categoria: 'Inspeção de ambiente de trabalho', prazo: diasDepois(3), status: 'Em andamento', prioridade: 'Alta', responsavel: 'Carlos Menezes', numeroSei: '8918.461/2026-70', criadaEm: diasAtras(26) }),
+  exemplo({ id: 3, titulo: 'Investigação de acidente de trabalho grave em hospital regional', descricao: 'Processo solicitando investigação do acidente.', solicitante: 'Hospital Regional', origem: 'Prefeitura', categoria: 'Acidente de trabalho', prazo: diasDepois(-6), status: 'Em andamento', prioridade: 'Urgente', responsavel: 'Ana Beatriz Rocha', criadaEm: diasAtras(74) }),
+  exemplo({ id: 4, titulo: 'Análise de ruído ocupacional em setor de manutenção', descricao: 'Medição de níveis de pressão sonora e recomendações de EPI.', solicitante: 'Setor de Manutenção', origem: 'Ouvidoria', categoria: 'Parecer técnico', prazo: diasDepois(-5), status: 'Concluída', prioridade: 'Média', responsavel: 'Carlos Menezes', resultado: 'Laudo de ruído enviado com recomendação de protetor auricular.', criadaEm: diasAtras(110), concluidaEm: diasAtras(9) }),
+  exemplo({ id: 5, titulo: 'Pedido de informação sobre afastamentos por LER/DORT', descricao: 'Levantamento de afastamentos do último semestre.', solicitante: 'Sindicato dos Servidores', origem: 'Outro órgão', categoria: 'Doença relacionada ao trabalho', prazo: diasDepois(12), status: 'Pendente', prioridade: 'Baixa', criadaEm: diasAtras(6) }),
 ];
 
 let demandas = armazenamento.ler(CHAVE, null) ?? exemplos();
