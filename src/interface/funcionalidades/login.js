@@ -132,6 +132,13 @@ export async function alterarSenha({ atual, nova, confirmacao }, autor = usuario
   gravarUsuarios(lista);
 }
 
+const RECURSOS = [
+  { icone: 'prazo', titulo: 'Alertas de prazo', texto: 'Demandas atrasadas e as que vencem em até 5 dias, em destaque.' },
+  { icone: 'vinculo', titulo: 'Processo SEI em cada demanda', texto: 'Número vinculado, conferido e sem repetição.' },
+  { icone: 'grafico', titulo: 'Relatórios para a coordenação', texto: 'Origem, situação e carga de trabalho de cada responsável.' },
+  { icone: 'equipe', titulo: '5 cargos com permissões', texto: 'Coordenação, técnico, administrativo, jurídico e visualizador.' },
+];
+
 const campoEmail = `<label>E-mail${campoComIcone('email', '<input name="email" type="email" autocomplete="email" required placeholder="voce@orgao.gov.br">')}</label>`;
 
 function conteudo(modo, primeiroAcesso) {
@@ -166,17 +173,33 @@ export function mostrarLogin(aoEntrar, modo = existeUsuario() ? 'entrar' : 'cria
   const primeiroAcesso = !existeUsuario();
   const c = conteudo(modo, primeiroAcesso);
   tela.innerHTML = `
-    <div class="login-caixa">
-      <div class="login-icone">${icones.entrar}</div>
-      <h1>${c.titulo}</h1>
-      <p class="login-subtitulo">${c.subtitulo}</p>
-      <form class="login-form" novalidate>
-        ${c.campos}
-        <p class="erro" role="alert"></p>
-        <button type="submit" class="btn escuro largo">${c.botao}</button>
-      </form>
-      <p class="login-rodape">${c.rodape}</p>
-      <p class="login-aviso">SpacFlow · VISAT Recife. Versão de demonstração: as contas e os dados ficam guardados só neste navegador.</p>
+    <div class="login-layout">
+      <aside class="login-marca">
+        <div class="login-logo"><span class="logo">SPAC</span><span><strong>SpacFlow</strong><small>VISAT · Recife</small></span></div>
+        <div class="login-chamada">
+          <p class="login-sobretitulo">Vigilância em Saúde do Trabalhador</p>
+          <h2>Do pedido ao resultado.</h2>
+          <p>As demandas que chegam do Ministério Público, da Prefeitura, da Ouvidoria e de outros órgãos num só lugar: quem cuida, até quando e em que pé está.</p>
+        </div>
+        <ul class="login-recursos">${RECURSOS.map(({ icone, titulo, texto }) => `
+          <li><span class="login-recurso-icone">${icones[icone]}</span><span><strong>${titulo}</strong>${texto}</span></li>`).join('')}
+        </ul>
+        <p class="login-credito">Secretaria de Saúde do Recife · Projeto acadêmico da CESAR School</p>
+      </aside>
+      <div class="login-lado-form">
+        <div class="login-caixa">
+          <div class="login-icone">${icones.entrar}</div>
+          <h1>${c.titulo}</h1>
+          <p class="login-subtitulo">${c.subtitulo}</p>
+          <form class="login-form" novalidate>
+            ${c.campos}
+            <p class="erro" role="alert"></p>
+            <button type="submit" class="btn escuro largo">${c.botao}</button>
+          </form>
+          <p class="login-rodape">${c.rodape}</p>
+          <p class="login-aviso">Versão de demonstração: as contas e os dados ficam guardados só neste navegador.</p>
+        </div>
+      </div>
     </div>`;
   ligarOlhos(tela);
   tela.hidden = false;

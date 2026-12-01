@@ -15,6 +15,7 @@ import { iniciarConcluirDemanda } from './funcionalidades/concluirDemanda.js';
 import { iniciarIntegracaoSei } from './funcionalidades/integracaoSei.js';
 import { iniciarRelatorios } from './funcionalidades/relatorios.js';
 import { iniciarConfiguracoes } from './funcionalidades/configuracoes.js';
+import { iniciarSincronizacaoSei, desenharFaixaSei } from './funcionalidades/sincronizarSei.js';
 import { mostrarLogin, usuarioAtual, desenharUsuarioLogado } from './funcionalidades/login.js';
 import { $ } from './utils/dom.js';
 
@@ -36,6 +37,7 @@ iniciarCadastro();
 iniciarConsulta(abrirDetalhe);
 
 iniciarIntegracaoSei();
+iniciarSincronizacaoSei();
 iniciarRelatorios();
 iniciarConfiguracoes();
 iniciarNavegacao();
@@ -43,6 +45,7 @@ iniciarNavegacao();
 function entrarNoSistema(usuario) {
   $('#app').hidden = false;
   desenharUsuarioLogado(usuario, () => mostrarLogin(entrarNoSistema));
+  desenharFaixaSei();
   mostrarTela();
 }
 
