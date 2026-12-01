@@ -32,6 +32,9 @@ import {
 import { registrarSei as registrarSeiWeb, validarNumeroSei } from './src/interface/funcionalidades/registrarSei.js';
 import { alertasDePrazo as alertasWeb, indicadoresOrigemCategoria as origemWeb, cargaPorResponsavel as cargaWeb } from './src/interface/funcionalidades/relatorios.js';
 import { situacaoSei } from './src/interface/funcionalidades/integracaoSei.js';
+import { indicadoresGerais, evolucaoMensal, pontosDeAtencao } from './src/interface/funcionalidades/relatorios.js';
+import { sincronizarSei } from './src/interface/funcionalidades/sincronizarSei.js';
+import { contagemDoPrazo, historicoDaDemanda } from './src/interface/componentes/detalhe.js';
 import { concluirDemanda as concluirWeb } from './src/interface/funcionalidades/concluirDemanda.js';
 import { registrarPendencia as pendenciaWeb, resolverPendencia as resolverWeb } from './src/interface/funcionalidades/registrarPendencia.js';
 import {
@@ -1135,5 +1138,99 @@ describe('Interface web — integração do main.js', () => {
         assert.equal(typeof modulo[nome], 'function', `${caminho} não exporta ${nome}`);
       }
     }
+  });
+});
+
+describe('Interface web — gráficos dos relatórios', () => {
+  const HOJE = '2026-11-25';
+  const lista = [
+    { id: 1, status: 'Concluída', prazo: '2026-11-20', criadaEm: '2026-09-03T12:00:00Z', concluidaEm: '2026-11-18T12:00:00Z', responsavel: 'Ana', numeroSei: '1111.111/2026-11' },
+    { id: 2, status: 'Concluída', prazo: '2026-11-10', criadaEm: '2026-10-01T12:00:00Z', concluidaEm: '2026-11-15T12:00:00Z', responsavel: 'Ana', numeroSei: null },
+    { id: 3, status: 'Em andamento', prazo: '2026-11-01', criadaEm: '2026-11-02T12:00:00Z', responsavel: 'Ana', numeroSei: null },
+    { id: 4, status: 'Pendente', prazo: '2026-12-30', criadaEm: '2026-11-20T12:00:00Z', responsavel: null, numeroSei: null },
+    { id: 5, status: 'Cancelada', prazo: '2026-11-01', criadaEm: '2026-04-01T12:00:00Z', responsavel: null, numeroSei: null },
+  ];
+
+  it('resume concluídas, concluídas no prazo, atrasadas e em andamento', () => {
+    assert.deepEqual(indicadoresGerais(lista, HOJE), {
+      concluidas: 2, noPrazo: 1, avaliadas: 2, percentualNoPrazo: 50, emAtraso: 1, emAndamento: 1,
+    });
+  });
+
+  it('sem demanda concluída, o percentual no prazo fica vazio', () => {
+    assert.equal(indicadoresGerais([lista[3]], HOJE).percentualNoPrazo, null);
+  });
+
+  it('conta recebidas e concluídas nos últimos 6 meses, do mais antigo ao atual', () => {
+    const meses = evolucaoMensal(lista, HOJE);
+    assert.deepEqual(meses.map((m) => m.rotulo), ['jun', 'jul', 'ago', 'set', 'out', 'nov']);
+    assert.deepEqual(meses.map((m) => [m.recebidas, m.concluidas]), [[0, 0], [0, 0], [0, 0], [1, 0], [1, 0], [2, 2]]);
+    assert.equal(meses.at(-1).nome, 'novembro de 2026');
+  });
+
+  it('a evolução atravessa a virada do ano', () => {
+    assert.deepEqual(evolucaoMensal([], '2026-02-10', 3).map((m) => m.chave), ['2025-12', '2026-01', '2026-02']);
+  });
+
+  it('aponta atrasos, demandas sem responsável e sem processo SEI', () => {
+    const pontos = pontosDeAtencao(lista, HOJE);
+    assert.ok(pontos.some((p) => p.startsWith('1 demanda em aberto está atrasada')));
+    assert.ok(pontos.some((p) => p.includes('sem responsável')));
+    assert.ok(pontos.some((p) => p.includes('processo SEI')));
+    assert.ok(!pontos.some((p) => p.includes('no prazo')));
+  });
+
+  it('sem problemas, não há pontos de atenção', () => {
+    assert.deepEqual(pontosDeAtencao([lista[0]], HOJE), []);
+  });
+});
+
+describe('Interface web — sincronização com o SEI', () => {
+  const agora = new Date('2026-11-30T15:00:00Z');
+
+  it('confere os processos vinculados e conta as demandas em aberto sem processo', () => {
+    const resultado = sincronizarSei([
+      { id: 1, status: 'Pendente', numeroSei: '8918.461/2026-70' },
+      { id: 2, status: 'Em andamento', numeroSei: '123' },
+      { id: 3, status: 'Pendente', numeroSei: null },
+      { id: 4, status: 'Concluída', numeroSei: null },
+    ], agora);
+    assert.deepEqual(resultado, { em: agora.toISOString(), conferidos: 1, invalidos: [2], semProcesso: 1 });
+  });
+
+  it('número com ano maior que o atual não passa na conferência', () => {
+    assert.deepEqual(sincronizarSei([{ id: 7, status: 'Pendente', numeroSei: '8918.461/2027-70' }], agora).invalidos, [7]);
+  });
+});
+
+describe('Interface web — tela de detalhe da demanda', () => {
+  const HOJE = '2026-11-25';
+
+  it('a contagem mostra atraso, vencimento próximo, prazo folgado e demanda encerrada', () => {
+    assert.deepEqual(contagemDoPrazo({ status: 'Pendente', prazo: '2026-11-20' }, HOJE), { texto: 'Atrasada há 5 dias', tipo: 'atrasada' });
+    assert.deepEqual(contagemDoPrazo({ status: 'Pendente', prazo: '2026-11-24' }, HOJE), { texto: 'Atrasada há 1 dia', tipo: 'atrasada' });
+    assert.deepEqual(contagemDoPrazo({ status: 'Pendente', prazo: HOJE }, HOJE), { texto: 'Vence hoje', tipo: 'vencendo' });
+    assert.deepEqual(contagemDoPrazo({ status: 'Em andamento', prazo: '2026-11-28' }, HOJE), { texto: 'Faltam 3 dias', tipo: 'vencendo' });
+    assert.deepEqual(contagemDoPrazo({ status: 'Pendente', prazo: '2026-12-25' }, HOJE), { texto: 'Faltam 30 dias', tipo: 'no-prazo' });
+    assert.deepEqual(contagemDoPrazo({ status: 'Concluída', prazo: '2026-11-01' }, HOJE), { texto: 'Concluída', tipo: 'encerrada' });
+    assert.deepEqual(contagemDoPrazo({ status: 'Pendente', prazo: null }, HOJE), { texto: 'Sem prazo', tipo: 'neutra' });
+  });
+
+  it('o histórico junta cadastro, status, pendências e resultado, do mais recente ao mais antigo', () => {
+    const eventos = historicoDaDemanda({
+      solicitante: 'MPT',
+      criadaEm: '2026-11-01T12:00:00Z',
+      historicoStatus: [{ de: 'Em andamento', para: 'Concluída', por: 'Ana', em: '2026-11-20T12:00:00Z' }],
+      pendencias: [{ numero: 1, descricao: 'Aguardando laudo', por: 'Ana', em: '2026-11-05T12:00:00Z', resolvidaEm: '2026-11-10T12:00:00Z' }],
+      resultado: 'Relatório enviado', concluidaEm: '2026-11-20T12:00:00Z',
+    });
+    assert.deepEqual(eventos.map((e) => e.titulo), [
+      'Status: Em andamento → Concluída', 'Resultado registrado', 'Pendência 1 resolvida', 'Pendência 1 registrada', 'Demanda cadastrada',
+    ]);
+    assert.equal(eventos.at(-1).detalhe, 'Recebida de MPT');
+  });
+
+  it('demanda sem datas não gera histórico', () => {
+    assert.deepEqual(historicoDaDemanda({}), []);
   });
 });
